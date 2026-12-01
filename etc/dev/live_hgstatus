@@ -5,7 +5,7 @@
 command='clear ; hg status -mad'
 
 watchmedo shell-command src \
-    --patterns="*.hs" \
+    --patterns="*.hs;**/*.hs" \
     --ignore-directories \
     --recursive \
     --command="$command"

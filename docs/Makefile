@@ -225,4 +225,4 @@ conjure-help:
 	@echo               >> conjure-help.txt
 
 auto-html:
-	watchmedo shell-command --patterns="*.rst" --ignore-pattern='_build/*' --recursive --command='make html'
+	watchmedo shell-command --patterns="*.rst;**/*.rst" --ignore-pattern='_build/*;**/_build/*' --recursive --command='make html'

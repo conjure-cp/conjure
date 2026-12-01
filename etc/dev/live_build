@@ -6,7 +6,7 @@ command='time etc/build/make --trace-logs'
 #command='time etc/build/make'
 
 watchmedo shell-command src \
-    --patterns="*.hs" \
+    --patterns="*.hs;**/*.hs" \
     --ignore-directories \
     --recursive \
     --command="$command"
