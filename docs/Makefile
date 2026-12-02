@@ -223,6 +223,3 @@ conjure-help:
 	 -e '/Repository version/d' \
 	 -e 's/^/ /p'       >> conjure-help.txt
 	@echo               >> conjure-help.txt
-
-auto-html:
-	watchmedo shell-command --patterns="*.rst" --ignore-pattern='_build/*' --recursive --command='make html'
