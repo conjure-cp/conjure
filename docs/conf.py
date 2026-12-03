@@ -127,6 +127,15 @@ todo_include_todos = True
 # a list of builtin themes.
 html_theme = 'sphinx_rtd_theme'
 
+if on_rtd:
+    html_js_files = [
+        (None, {'body': 'window.goatcounter = { path: function(p) { return location.host + p; } };'}),
+        ('https://gc.zgo.at/count.js', {
+            'data-goatcounter': 'https://conjure.goatcounter.com/count',
+            'async': 'async',
+        }),
+    ]
+
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
 # documentation.
