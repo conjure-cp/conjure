@@ -836,12 +836,14 @@ rangesInts = fmap (sortNub . concat) . mapM rangeInts
                                           return [x' .. y']
         rangeInts _ = failDoc "Infinite range (or not an integer range)"
 
+-- | Normalise integer ranges, preserving an explicit empty domain.
 expandRanges :: ExpressionLike c => [Range c] -> [Range c]
+expandRanges [] = []
 expandRanges [RangeBounded a b] = [RangeBounded a b]
 expandRanges r =
     case rangesInts r of
         Nothing -> r
-        Just [] -> []
+        Just [] -> [RangeBounded (fromInt 1) (fromInt 0)]
         Just is ->
             if [ minimum is .. maximum is ] == is
                 then [RangeBounded (fromInt (minimum is)) (fromInt (maximum is))]
