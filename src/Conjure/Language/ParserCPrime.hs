@@ -101,24 +101,18 @@ parseInt txt =
           in Right (ConstantInt TagInt n, rest)
 
 
+-- | Read a matrix literal, using indices starting at one by default.
 parseMatrix :: Text -> Either Doc (Constant, Text)
 parseMatrix txt = do
   t1 <- expectChar '[' txt
   let t2 = skipSpaces t1
   case T.uncons t2 of
     Just (']', rest) ->
-      let dom = DomainInt TagInt []
-      in Right (ConstantAbstract (AbsLitMatrix dom []), rest)
+      Right (ConstantAbstract (AbsLitMatrix (mkDomainIntB 1 0) []), rest)
     _ -> do
       (firstVal, rest1) <- parseConstant t2
       (vals, mDom, rest2) <- parseMatrixRest [firstVal] rest1
-      let dom =
-            case mDom of
-              Just d -> d
-              Nothing ->
-                if null vals
-                  then DomainInt TagInt []
-                  else DomainInt TagInt [RangeBounded (ConstantInt TagInt 1) (ConstantInt TagInt (genericLength vals))]
+      let dom = fromMaybe (mkDomainIntB 1 (ConstantInt TagInt (genericLength vals))) mDom
       return (ConstantAbstract (AbsLitMatrix dom vals), rest2)
 
 
@@ -146,16 +140,18 @@ parseDomain txt = do
     _ -> parseError "Expected domain (bool or int(...))" txt
 
 
+-- | Read the integer domain in a solution's matrix annotation.
 parseIntDomain :: Text -> Either Doc (Domain () Constant, Text)
-parseIntDomain txt = do
-  t1 <- expectChar '(' txt
-  let t1' = skipSpaces t1
-  case T.uncons t1' of
-    Just (')', rest) -> return (DomainInt TagInt [], rest)
-    _ -> do
-      (ranges, rest) <- parseRanges [] t1
-      rest' <- expectChar ')' rest
-      return (DomainInt TagInt (reverse ranges), rest')
+parseIntDomain txt =
+  case T.uncons (skipSpaces txt) of
+    Just ('(', body) ->
+      case T.uncons (skipSpaces body) of
+        Just (')', rest) -> return (mkDomainIntB 1 0, rest)
+        _ -> do
+          (ranges, rest) <- parseRanges [] body
+          rest' <- expectChar ')' rest
+          return (DomainInt TagInt (reverse ranges), rest')
+    _ -> return (DomainInt TagInt [], txt)
 
 
 parseRanges :: [Range Constant] -> Text -> Either Doc ([Range Constant], Text)
