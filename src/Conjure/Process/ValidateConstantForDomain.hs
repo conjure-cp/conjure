@@ -16,6 +16,15 @@ import Conjure.Process.Enumerate ( EnumerateDomain, enumerateDomain )
 import Data.Set as S ( size, size, fromList, toList, toAscList, difference )
 
 
+-- | Check whether two integer index domains of the same type are both empty.
+sameEmptyIntDomain :: Domain r Constant -> Domain s Constant -> Bool
+sameEmptyIntDomain (DomainInt tag xs@(_:_)) (DomainInt tag' ys@(_:_)) =
+    tag == tag' && all emptyRange xs && all emptyRange ys
+  where
+    emptyRange (RangeBounded (ConstantInt _ lower) (ConstantInt _ upper)) = lower > upper
+    emptyRange _ = False
+sameEmptyIntDomain _ _ = False
+
 -- | Assuming both the value and the domain are normalised
 -- TODO: this is incomplete, which means parameter values won't be checked for every property
 
@@ -99,9 +108,9 @@ validateConstantForDomain name
         nested c d $
             mapM_ (\ val -> validateConstantForDomain name val dInner ) vals
         let
-            isEmptyIntDomain (DomainInt _ []) = True
-            isEmptyIntDomain _ = False
-        unless (cIndex == dIndex || isEmptyIntDomain cIndex) $ failDoc $ vcat
+            isUnspecifiedIndex (DomainInt _ []) = True
+            isUnspecifiedIndex _ = False
+        unless (cIndex == dIndex || isUnspecifiedIndex cIndex || sameEmptyIntDomain cIndex dIndex) $ failDoc $ vcat
             [ "The indices do not match between the value and the domain."
             , "Value :" <+> pretty c
             , "Domain:" <+> pretty d
