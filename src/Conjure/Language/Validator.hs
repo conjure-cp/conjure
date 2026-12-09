@@ -675,6 +675,7 @@ validateDomainWithRepr dom = do
   (t, dom') <- typeSplit <$> validateDomain dom
   return . Typed t $ changeRepr NoRepresentation dom'
 
+-- | Validate a domain and infer its type.
 validateDomain :: DomainNode -> ValidatorS TypedDomain
 validateDomain dm = setCategoryLimit (CatParameter, "Domain") $ case dm of
   ParenDomainNode _ dom rt -> do checkSymbols [rt]; validateDomain dom
@@ -762,7 +763,10 @@ validateDomain dm = setCategoryLimit (CatParameter, "Domain") $ case dm of
     validateRangedInt maybe_tag' (Just ranges) = do
       let maybe_tag = case maybe_tag' of Nothing -> Nothing ; Just (_, t) -> Just t
       ranges' <- catMaybes <$> validateList_ (f2n (validateRange tInt)) ranges
-      return . Typed tInt $ DomainInt (mkIntTag maybe_tag) ranges'
+      -- Bare int uses an empty range list internally. Explicit int() has no members.
+      return . Typed tInt $ case ranges' of
+        [] -> mkDomainIntBTagged (mkIntTag maybe_tag) 1 0
+        _  -> DomainInt (mkIntTag maybe_tag) ranges'
     validateRangedInt maybe_tag' Nothing = do
       let maybe_tag = case maybe_tag' of Nothing -> Nothing ; Just (_, t) -> Just t
       return . Typed tInt $ DomainInt (mkIntTag maybe_tag) []

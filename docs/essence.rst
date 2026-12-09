@@ -289,7 +289,7 @@ Integer domains
 ~~~~~~~~~~~~~~~
 
 An integer domain is denoted by the keyword ``int``, followed by a list of integer ranges inside round brackets.
-The list of ranges is optional, if omitted the integer domain denotes the infinite domain of all integers.
+Both ``int`` and ``int(..)`` denote all integers. An explicit empty list of ranges, ``int()``, denotes the empty integer domain, as does ``int(1..0)``.
 
 An integer range is either a single integer, or a list of sequential integers with a given lower and upper bound.
 The bounds can be omitted to create an open range, but note that using open ranges inside an integer domain declaration creates an infinite domain.
