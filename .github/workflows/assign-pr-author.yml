@@ -1,44 +1,63 @@
 name: Assign PR author
 
 on:
-  pull_request_target:
+  workflow_run:
+    workflows:
+    - Lint PR
     types:
-    - opened
+    - completed
 
 jobs:
   assign-author:
     name: Assign PR to author
-    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      actions: read
+      pull-requests: read
     steps:
+    - name: Find the PR that opened
+      uses: actions/github-script@v9
+      id: pr
+      with:
+        script: |
+          const { data: run } = await github.rest.actions.getWorkflowRun({
+            ...context.repo, run_id: context.payload.workflow_run.id
+          });
+          if (run.event !== 'pull_request' ||
+              run.path !== '.github/workflows/semantic-pr-title.yml' ||
+              run.run_attempt !== 1) return;
+          const match = /^opened PR #(\d+)$/.exec(run.display_title);
+          if (!match) return;
+          const { data: pr } = await github.rest.pulls.get({
+            ...context.repo, pull_number: Number(match[1])
+          });
+          // The PR workflow controls its display title. Verify the source with GitHub.
+          if (pr.state !== 'open' || pr.head.repo?.id !== run.head_repository.id ||
+              pr.head.ref !== run.head_branch || pr.user.login === 'dependabot[bot]' ||
+              pr.assignees.length > 0) return;
+          core.setOutput('number', pr.number);
+          core.setOutput('author', pr.user.login);
+
     - name: Create conjure-bot token
+      if: steps.pr.outputs.number
       id: bot-token
       uses: actions/create-github-app-token@v3
       with:
         client-id: ${{ secrets.CONJURE_BOT_ID }}
         private-key: ${{ secrets.CONJURE_BOT_PRIVATE_KEY }}
+        permission-pull-requests: write
 
     - name: Assign PR to author
+      if: steps.pr.outputs.number
+      env:
+        PR_NUMBER: ${{ steps.pr.outputs.number }}
+        AUTHOR: ${{ steps.pr.outputs.author }}
       uses: actions/github-script@v9
       with:
         github-token: ${{ steps.bot-token.outputs.token }}
         script: |
-          const pullRequest = context.payload.pull_request;
-          const prNumber = pullRequest?.number;
-          const author = pullRequest?.user?.login;
-          const existingAssignees = pullRequest?.assignees ?? [];
-
-          if (!prNumber || !author) {
-            core.info("No pull request number or author found in event payload.");
-            return;
-          }
-
-          if (existingAssignees.length > 0) {
-            core.info("Pull request already has an assignee; skipping assignment and comment.");
-            return;
-          }
+          const prNumber = Number(process.env.PR_NUMBER);
+          const author = process.env.AUTHOR;
 
           await github.rest.issues.addAssignees({
             owner: context.repo.owner,

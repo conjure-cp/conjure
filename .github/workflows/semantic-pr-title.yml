@@ -1,4 +1,5 @@
 name: Lint PR
+run-name: '${{ github.event.action }} PR #${{ github.event.number }}'
 
 on:
   pull_request:
